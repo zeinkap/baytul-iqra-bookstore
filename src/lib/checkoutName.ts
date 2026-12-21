@@ -14,6 +14,9 @@ export const NAME_CUSTOM_FIELD: Stripe.Checkout.SessionCreateParams.CustomField 
   text: { minimum_length: 2, maximum_length: 100 },
 };
 
+/** Same field, but the customer may skip it (bazaar kiosk: keep the phone checkout as quick as possible). */
+export const OPTIONAL_NAME_CUSTOM_FIELD: Stripe.Checkout.SessionCreateParams.CustomField = { ...NAME_CUSTOM_FIELD, optional: true };
+
 /** The name typed into the "Your name" field of a Checkout Session, if there is one. */
 export function nameFromCustomFields(session: Pick<Stripe.Checkout.Session, 'custom_fields'>): string | undefined {
   const value = session.custom_fields?.find((field) => field.key === NAME_FIELD_KEY)?.text?.value;

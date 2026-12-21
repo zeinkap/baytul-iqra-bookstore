@@ -1,4 +1,4 @@
-import { NAME_CUSTOM_FIELD } from '@/lib/checkoutName';
+import { NAME_CUSTOM_FIELD, OPTIONAL_NAME_CUSTOM_FIELD } from '@/lib/checkoutName';
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { priceItems, resolveInShopPromo, subtotalCentsOf } from '@/lib/pricing';
@@ -16,7 +16,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
  */
 export async function POST(req: NextRequest) {
   try {
-    const { items: rawItems, location, cancelPath, promoCode } = await req.json();
+    const { items: rawItems, location, cancelPath, promoCode, kiosk } = await req.json();
     const priced = await priceItems(rawItems, 'in-shop');
     if (!priced.ok) {
       return NextResponse.json({ error: priced.error }, { status: priced.status });
@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
     }
 
     const venue = normalizeLocation(location);
-    const device = deviceFromUserAgent(req.headers.get('user-agent'));
+    // Bazaar kiosk sales are tagged 'kiosk' so Insights keeps them apart from phones that scanned a book label
+    const device = kiosk === true ? 'kiosk' : deviceFromUserAgent(req.headers.get('user-agent'));
     const orderId = await getOrCreateInShopOrder({ items, total, promo, venue, device });
 
     // A one-off Stripe coupon takes the exact discount off the whole order (Checkout shows it as its own line)
@@ -68,7 +69,8 @@ export async function POST(req: NextRequest) {
       billing_address_collection: 'auto',
       phone_number_collection: { enabled: false },
       // The one extra field: Stripe doesn't report a name without a billing address, and every paid order should have one
-      custom_fields: [NAME_CUSTOM_FIELD],
+      // (the bazaar kiosk makes it optional; Stripe always asks for an email in payment mode, so that one stays)
+      custom_fields: [kiosk === true ? OPTIONAL_NAME_CUSTOM_FIELD : NAME_CUSTOM_FIELD],
       metadata: {
         orderId,
         promoCodeId: promo?.promoCodeId ?? '',
