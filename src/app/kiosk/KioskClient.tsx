@@ -154,7 +154,7 @@ export default function KioskClient({ location }: { location: string | null }) {
       const res = await fetch("/api/in-shop/buy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, location: location ?? undefined, cancelPath: "/basket" }),
+        body: JSON.stringify({ items, location: location ?? undefined, cancelPath: "/basket", kiosk: true }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) {
