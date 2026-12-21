@@ -58,7 +58,7 @@ const NEW_BOOKS: NewBook[] = [
     "price": 35,
     "format": "Hardcover",
     "ageRange": "3-6",
-    "isbn": null,
+    "isbn": "9781915381132",
     "categories": [
       "Children's Books"
     ],
@@ -71,7 +71,7 @@ const NEW_BOOKS: NewBook[] = [
     "price": 17,
     "format": "Paperback",
     "ageRange": "9-12",
-    "isbn": null,
+    "isbn": "9781905516896",
     "categories": [
       "Children's Books",
       "Children's Games"
@@ -85,7 +85,7 @@ const NEW_BOOKS: NewBook[] = [
     "price": 20,
     "format": null,
     "ageRange": "0-4",
-    "isbn": null,
+    "isbn": "9781905516957",
     "categories": [
       "Children's Books"
     ],
@@ -98,7 +98,7 @@ const NEW_BOOKS: NewBook[] = [
     "price": 20,
     "format": "Board book",
     "ageRange": "0-4",
-    "isbn": null,
+    "isbn": "9781915381316",
     "categories": [
       "Children's Books"
     ],
