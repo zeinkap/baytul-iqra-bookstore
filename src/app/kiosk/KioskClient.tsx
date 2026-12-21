@@ -34,7 +34,7 @@ export default function KioskClient({ location }: { location: string | null }) {
   const [lines, setLines] = useState<KioskLine[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState<{ orderId: string; image: string } | null>(null);
+  const [qr, setQr] = useState<{ orderId: string; image: string; total: number } | null>(null);
   const [warning, setWarning] = useState(false);
   const lastTouch = useRef(0);
 
@@ -135,19 +135,20 @@ export default function KioskClient({ location }: { location: string | null }) {
     });
   };
 
-  const checkout = async () => {
-    if (busy || lines.length === 0) return;
+  /** Quote, create the order and Stripe session, then show the QR code. Used by the cart and by "Buy now". */
+  const checkout = async (toBuy: KioskLine[] = lines) => {
+    if (busy || toBuy.length === 0) return;
     setBusy(true);
     setNotice(null);
     try {
-      const items = lines.map((l) => ({ id: l.id, quantity: l.quantity }));
+      const items = toBuy.map((l) => ({ id: l.id, quantity: l.quantity }));
       // Re-read prices and stock first so the QR code is for exactly what the customer saw
       const quoteRes = await fetch("/api/in-shop/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
       if (!quoteRes.ok) throw new Error("quote");
       const quote = (await quoteRes.json()) as { lines: KioskBook[] };
-      const fresh = applyFreshLines(lines, quote.lines);
+      const fresh = applyFreshLines(toBuy, quote.lines);
       if (fresh.changed) {
-        setLines(fresh.lines);
+        setLines(toBuy === lines ? fresh.lines : applyFreshLines(lines, quote.lines).lines);
         setNotice(fresh.lines.length === 0 ? "Sorry, those books just sold out." : "Prices or stock just changed. Please check your cart.");
         return;
       }
@@ -163,7 +164,7 @@ export default function KioskClient({ location }: { location: string | null }) {
       }
       // Low error correction keeps the code coarse and easy to scan from a phone held at arm's length
       const image = await QRCode.toDataURL(data.url, { errorCorrectionLevel: "L", margin: 2, width: 720 });
-      setQr({ orderId: data.orderId, image });
+      setQr({ orderId: data.orderId, image, total: totalCents(toBuy) });
       setStage("qr");
     } catch {
       setNotice("Something went wrong. Please try again.");
@@ -185,7 +186,7 @@ export default function KioskClient({ location }: { location: string | null }) {
         <div className="mb-8 flex h-28 w-28 items-center justify-center rounded-full bg-white text-6xl text-emerald-700 shadow-2xl">✓</div>
         <h1 className="mb-3 text-6xl font-bold tracking-tight">Payment received</h1>
         <p className="mb-2 text-2xl text-emerald-50">Thank you! Your receipt is on its way to your phone.</p>
-        <p className="mb-12 text-3xl font-semibold">{formatCents(total)} paid</p>
+        <p className="mb-12 text-3xl font-semibold">{formatCents(qr?.total ?? total)} paid</p>
         <button onClick={reset} className="rounded-2xl bg-white px-12 py-5 text-2xl font-semibold text-emerald-800 shadow-lg active:scale-[0.98]">New order</button>
       </div>
     );
@@ -205,7 +206,7 @@ export default function KioskClient({ location }: { location: string | null }) {
           </div>
           <div className="w-full max-w-md">
             <p className="text-lg font-medium uppercase tracking-wider text-slate-500">Amount due</p>
-            <p className="mb-6 text-7xl font-bold tracking-tight">{formatCents(total)}</p>
+            <p className="mb-6 text-7xl font-bold tracking-tight">{formatCents(qr.total)}</p>
             <ol className="mb-8 space-y-4 text-xl text-slate-700">
               {["Open your phone camera", "Point it at this code and tap the link", "Pay with Apple Pay or card"].map((step, i) => (
                 <li key={step} className="flex items-center gap-4">
@@ -261,10 +262,7 @@ export default function KioskClient({ location }: { location: string | null }) {
                 const inCart = lines.find((l) => l.id === book.id)?.quantity ?? 0;
                 return (
                   <li key={book.id}>
-                    <button
-                      onClick={() => add(book)}
-                      className="flex h-full w-full gap-4 rounded-2xl bg-white p-3 text-left shadow-sm ring-1 ring-slate-200 transition active:scale-[0.98] active:ring-emerald-600"
-                    >
+                    <div className="flex h-full w-full gap-4 rounded-2xl bg-white p-3 text-left shadow-sm ring-1 ring-slate-200">
                       <div className="relative h-36 w-[6.5rem] flex-none overflow-hidden rounded-xl bg-slate-100">
                         <Cover src={book.image} alt="" className="h-full w-full object-cover" />
                       </div>
@@ -275,12 +273,15 @@ export default function KioskClient({ location }: { location: string | null }) {
                           {inCart > 0 && <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-sm font-semibold text-emerald-800">{inCart} in cart</span>}
                           {book.stock <= 3 && <span className="rounded-full bg-amber-100 px-3 py-0.5 text-sm font-semibold text-amber-800">Only {book.stock} left</span>}
                         </div>
-                        <div className="mt-auto flex items-center justify-between pt-2">
+                        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                           <span className="text-2xl font-bold">{formatCents(Math.round(book.price * 100))}</span>
-                          <span className="rounded-xl bg-emerald-700 px-4 py-2 text-base font-semibold text-white">+ Add</span>
+                          <div className="flex gap-2">
+                            <button onClick={() => add(book)} disabled={busy} className="rounded-xl border-2 border-emerald-700 px-4 py-2 text-base font-semibold text-emerald-800 active:bg-emerald-50">+ Add</button>
+                            <button onClick={() => checkout([{ ...book, quantity: 1 }])} disabled={busy} className="rounded-xl bg-emerald-700 px-4 py-2 text-base font-semibold text-white active:bg-emerald-800 disabled:bg-slate-300">Buy now</button>
+                          </div>
                         </div>
                       </div>
-                    </button>
+                    </div>
                   </li>
                 );
               })}
@@ -299,7 +300,7 @@ export default function KioskClient({ location }: { location: string | null }) {
               <span className="text-lg font-medium text-slate-500">Total</span>
               <span className="text-4xl font-bold tracking-tight">{formatCents(total)}</span>
             </div>
-            <button onClick={checkout} disabled={busy || lines.length === 0} className={`${primaryBtn} w-full py-5 text-2xl`}>
+            <button onClick={() => checkout()} disabled={busy || lines.length === 0} className={`${primaryBtn} w-full py-5 text-2xl`}>
               {busy ? "One moment…" : "Pay with my phone"}
             </button>
             {lines.length > 0 && <button onClick={reset} className="mt-3 w-full py-3 text-lg font-medium text-slate-500 active:text-slate-800">Clear cart</button>}
