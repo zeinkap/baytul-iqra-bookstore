@@ -173,111 +173,172 @@ export default function KioskClient({ location }: { location: string | null }) {
   };
 
   const total = totalCents(lines);
+  const count = lineCount(lines);
+
+  const shell = "min-h-screen bg-slate-100 text-slate-900 antialiased [font-feature-settings:'tnum']";
+  const primaryBtn = "rounded-2xl bg-emerald-700 font-semibold text-white shadow-lg shadow-emerald-900/20 transition active:scale-[0.98] active:bg-emerald-800 disabled:bg-slate-300 disabled:shadow-none";
+  const ghostBtn = "rounded-2xl border border-slate-300 bg-white font-semibold text-slate-700 transition active:scale-[0.98] active:bg-slate-100";
 
   if (stage === "paid") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-emerald-50 p-8 text-center">
-        <div className="text-7xl mb-6">✅</div>
-        <h1 className="text-5xl font-bold text-emerald-800 mb-4">Thank you!</h1>
-        <p className="text-2xl text-emerald-900 mb-10">Payment received. Your receipt is on its way to your phone.</p>
-        <button onClick={reset} className="rounded-2xl bg-emerald-700 px-10 py-5 text-2xl font-semibold text-white">Start a new order</button>
+      <div className={`${shell} flex flex-col items-center justify-center bg-emerald-700 p-8 text-center text-white`}>
+        <div className="mb-8 flex h-28 w-28 items-center justify-center rounded-full bg-white text-6xl text-emerald-700 shadow-2xl">✓</div>
+        <h1 className="mb-3 text-6xl font-bold tracking-tight">Payment received</h1>
+        <p className="mb-2 text-2xl text-emerald-50">Thank you! Your receipt is on its way to your phone.</p>
+        <p className="mb-12 text-3xl font-semibold">{formatCents(total)} paid</p>
+        <button onClick={reset} className="rounded-2xl bg-white px-12 py-5 text-2xl font-semibold text-emerald-800 shadow-lg active:scale-[0.98]">New order</button>
       </div>
     );
   }
 
   if (stage === "qr" && qr) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white p-8 text-center">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">Scan to pay {formatCents(total)}</h1>
-        <p className="text-xl text-gray-600 mb-6">Point your phone camera at the code, then pay with Apple Pay or card.</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qr.image} alt="QR code to pay" className="w-[min(70vh,80vw)] max-w-[620px] rounded-2xl border-4 border-gray-900" />
-        <p className="mt-6 text-lg text-gray-500">Waiting for payment…</p>
-        <div className="mt-6 flex gap-4">
-          <button onClick={() => { setStage("browse"); setQr(null); }} className="rounded-2xl border-2 border-gray-300 px-8 py-4 text-xl font-semibold text-gray-800">Back to cart</button>
-          <button onClick={reset} className="rounded-2xl border-2 border-gray-300 px-8 py-4 text-xl font-semibold text-gray-800">Cancel</button>
-        </div>
+      <div className={`${shell} flex flex-col`}>
+        <header className="flex items-center justify-between bg-slate-900 px-8 py-4 text-white">
+          <span className="text-xl font-semibold tracking-tight">Baytul Iqra Bookstore</span>
+          <span className="text-lg text-slate-300">Checkout</span>
+        </header>
+        <main className="flex flex-1 flex-col items-center gap-10 p-8 lg:flex-row lg:justify-center">
+          <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-slate-200">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr.image} alt="QR code to pay" className="w-[min(60vh,80vw)] max-w-[560px] rounded-xl" />
+          </div>
+          <div className="w-full max-w-md">
+            <p className="text-lg font-medium uppercase tracking-wider text-slate-500">Amount due</p>
+            <p className="mb-6 text-7xl font-bold tracking-tight">{formatCents(total)}</p>
+            <ol className="mb-8 space-y-4 text-xl text-slate-700">
+              {["Open your phone camera", "Point it at this code and tap the link", "Pay with Apple Pay or card"].map((step, i) => (
+                <li key={step} className="flex items-center gap-4">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-900 text-lg font-semibold text-white">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <p className="mb-8 flex items-center gap-3 text-lg text-slate-500">
+              <span className="h-3 w-3 animate-pulse rounded-full bg-amber-500" /> Waiting for payment…
+            </p>
+            <div className="flex gap-4">
+              <button onClick={() => { setStage("browse"); setQr(null); }} className={`${ghostBtn} flex-1 py-4 text-xl`}>Back to cart</button>
+              <button onClick={reset} className={`${ghostBtn} flex-1 py-4 text-xl`}>Cancel</button>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-gray-50">
-      <section className="flex-1 p-6 lg:p-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-1">Baytul Iqra Bookstore</h1>
-        <p className="text-lg text-gray-600 mb-4">Find a book, add it to your cart, then pay on your phone.</p>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder="Search by title, author or ISBN"
-          aria-label="Search books"
-          className="w-full rounded-2xl border-2 border-gray-300 bg-white px-6 py-5 text-2xl text-gray-900 focus:border-emerald-600 focus:outline-none"
-        />
-        <h2 className="mt-5 mb-3 text-lg font-semibold text-gray-700">{query ? "Results" : "Popular and new"}</h2>
-        {!searching && results.length === 0 && <p className="text-xl text-gray-500">No books found. Try another word.</p>}
-        <ul className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {results.map((book) => (
-            <li key={book.id} className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
-              <Cover src={book.image} alt="" className="h-32 w-24 flex-none rounded-lg object-cover" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="text-xl font-semibold leading-tight text-gray-900">{book.title}</p>
-                <p className="text-base text-gray-600">{book.author}</p>
-                <div className="mt-auto flex items-center justify-between pt-2">
-                  <span className="text-2xl font-bold text-gray-900">{formatCents(Math.round(book.price * 100))}</span>
-                  <button onClick={() => add(book)} className="rounded-xl bg-emerald-700 px-6 py-3 text-lg font-semibold text-white active:bg-emerald-800">Add</button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <aside className="lg:w-[420px] lg:min-h-screen flex-none border-t lg:border-t-0 lg:border-l border-gray-200 bg-white p-6 flex flex-col">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Your cart ({lineCount(lines)})</h2>
-        {lines.length === 0 ? (
-          <p className="text-lg text-gray-500">Your cart is empty.</p>
-        ) : (
-          <ul className="flex-1 space-y-4 overflow-y-auto">
-            {lines.map((l) => (
-              <li key={l.id} className="flex gap-3">
-                <Cover src={l.image} alt="" className="h-20 w-14 flex-none rounded object-cover" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-base font-semibold leading-tight text-gray-900">{l.title}</p>
-                  <p className="text-sm text-gray-600">{formatCents(Math.round(l.price * 100))} each</p>
-                  <div className="mt-1 flex items-center gap-3">
-                    <button aria-label={`Fewer ${l.title}`} onClick={() => setLines((c) => setLineQuantity(c, l.id, l.quantity - 1))} className="h-11 w-11 rounded-full border-2 border-gray-300 text-2xl">−</button>
-                    <span className="w-6 text-center text-xl font-semibold">{l.quantity}</span>
-                    <button aria-label={`More ${l.title}`} onClick={() => setLines((c) => setLineQuantity(c, l.id, l.quantity + 1))} className="h-11 w-11 rounded-full border-2 border-gray-300 text-2xl">+</button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {notice && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-base text-amber-900">{notice}</p>}
-        <div className="mt-4 border-t border-gray-200 pt-4">
-          <div className="mb-4 flex items-center justify-between text-2xl font-bold text-gray-900"><span>Total</span><span>{formatCents(total)}</span></div>
-          <button
-            onClick={checkout}
-            disabled={busy || lines.length === 0}
-            className="w-full rounded-2xl bg-emerald-700 py-5 text-2xl font-semibold text-white disabled:bg-gray-300 active:bg-emerald-800"
-          >
-            {busy ? "One moment…" : "Pay with my phone"}
-          </button>
-          {lines.length > 0 && <button onClick={reset} className="mt-3 w-full py-3 text-lg text-gray-600 underline">Clear cart</button>}
+    <div className={`${shell} flex flex-col`}>
+      <header className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white lg:px-8">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xl font-bold">B</span>
+          <span className="text-xl font-semibold tracking-tight">Baytul Iqra Bookstore</span>
         </div>
-      </aside>
+        <span className="text-lg text-slate-300">Self-checkout{location ? ` · ${location.replace(/-/g, " ")}` : ""}</span>
+      </header>
+
+      <div className="flex flex-1 flex-col lg:h-[calc(100vh-72px)] lg:flex-row">
+        <section className="flex min-h-0 flex-1 flex-col p-5 lg:p-6">
+          <div className="relative mb-4">
+            <svg aria-hidden className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              placeholder="Search by title, author or ISBN"
+              aria-label="Search books"
+              className="w-full rounded-2xl border border-slate-300 bg-white py-5 pl-16 pr-6 text-2xl shadow-sm placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/15"
+            />
+          </div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">{query ? "Results" : "Popular and new"}</h2>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+            {!searching && results.length === 0 && <p className="py-10 text-center text-xl text-slate-500">No books found. Try another word.</p>}
+            <ul className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+              {results.map((book) => {
+                const inCart = lines.find((l) => l.id === book.id)?.quantity ?? 0;
+                return (
+                  <li key={book.id}>
+                    <button
+                      onClick={() => add(book)}
+                      className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-slate-200 transition active:scale-[0.98] active:ring-emerald-600"
+                    >
+                      <div className="relative aspect-[3/4] w-full bg-slate-100">
+                        <Cover src={book.image} alt="" className="h-full w-full object-cover" />
+                        {inCart > 0 && <span className="absolute right-2 top-2 rounded-full bg-emerald-700 px-3 py-1 text-base font-semibold text-white shadow">{inCart} in cart</span>}
+                        {book.stock <= 3 && <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-3 py-1 text-sm font-semibold text-white shadow">Only {book.stock} left</span>}
+                      </div>
+                      <div className="flex flex-1 flex-col p-4">
+                        <p className="line-clamp-2 text-lg font-semibold leading-snug">{book.title}</p>
+                        <p className="line-clamp-1 text-base text-slate-500">{book.author}</p>
+                        <div className="mt-auto flex items-center justify-between pt-3">
+                          <span className="text-2xl font-bold">{formatCents(Math.round(book.price * 100))}</span>
+                          <span className="rounded-xl bg-emerald-700 px-4 py-2 text-base font-semibold text-white">+ Add</span>
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        <aside className="flex flex-none flex-col border-t border-slate-200 bg-white lg:w-[400px] lg:border-l lg:border-t-0">
+          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
+            <h2 className="text-2xl font-bold tracking-tight">Order</h2>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-base font-semibold text-slate-600">{count} {count === 1 ? "item" : "items"}</span>
+          </div>
+          <div className="min-h-[160px] flex-1 overflow-y-auto px-6 py-4">
+            {lines.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
+                <p className="text-xl font-medium">Cart is empty</p>
+                <p className="text-base">Tap a book to add it</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {lines.map((l) => (
+                  <li key={l.id} className="flex gap-3 py-4">
+                    <Cover src={l.image} alt="" className="h-20 w-14 flex-none rounded-md object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between gap-2">
+                        <p className="line-clamp-2 text-base font-semibold leading-tight">{l.title}</p>
+                        <p className="flex-none text-lg font-bold">{formatCents(Math.round(l.price * 100) * l.quantity)}</p>
+                      </div>
+                      <p className="text-sm text-slate-500">{formatCents(Math.round(l.price * 100))} each</p>
+                      <div className="mt-2 inline-flex items-center rounded-full bg-slate-100">
+                        <button aria-label={`Fewer ${l.title}`} onClick={() => setLines((c) => setLineQuantity(c, l.id, l.quantity - 1))} className="h-11 w-11 rounded-full text-2xl text-slate-700 active:bg-slate-200">−</button>
+                        <span className="w-8 text-center text-lg font-semibold">{l.quantity}</span>
+                        <button aria-label={`More ${l.title}`} onClick={() => setLines((c) => setLineQuantity(c, l.id, l.quantity + 1))} className="h-11 w-11 rounded-full text-2xl text-slate-700 active:bg-slate-200">+</button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="border-t border-slate-200 bg-slate-50 p-6">
+            {notice && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-base text-amber-900 ring-1 ring-amber-200">{notice}</p>}
+            <div className="mb-5 flex items-end justify-between">
+              <span className="text-lg font-medium text-slate-500">Total</span>
+              <span className="text-5xl font-bold tracking-tight">{formatCents(total)}</span>
+            </div>
+            <button onClick={checkout} disabled={busy || lines.length === 0} className={`${primaryBtn} w-full py-6 text-2xl`}>
+              {busy ? "One moment…" : "Pay with my phone"}
+            </button>
+            {lines.length > 0 && <button onClick={reset} className="mt-3 w-full py-3 text-lg font-medium text-slate-500 active:text-slate-800">Clear cart</button>}
+          </div>
+        </aside>
+      </div>
 
       {warning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-8">
-          <div className="rounded-3xl bg-white p-10 text-center">
-            <p className="mb-6 text-3xl font-bold text-gray-900">Still there?</p>
-            <p className="mb-8 text-xl text-gray-600">This screen will clear soon for the next customer.</p>
-            <button onClick={() => setWarning(false)} className="rounded-2xl bg-emerald-700 px-10 py-5 text-2xl font-semibold text-white">I&apos;m still here</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-8 backdrop-blur-sm">
+          <div className="max-w-lg rounded-3xl bg-white p-10 text-center shadow-2xl">
+            <p className="mb-3 text-4xl font-bold tracking-tight">Still there?</p>
+            <p className="mb-8 text-xl text-slate-600">This screen will clear soon for the next customer.</p>
+            <button onClick={() => setWarning(false)} className={`${primaryBtn} px-10 py-5 text-2xl`}>I&apos;m still here</button>
           </div>
         </div>
       )}
