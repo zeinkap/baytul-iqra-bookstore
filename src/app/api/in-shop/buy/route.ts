@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
     }
 
     const venue = normalizeLocation(location);
-    const device = deviceFromUserAgent(req.headers.get('user-agent'));
+    // Bazaar kiosk sales are tagged 'kiosk' so Insights keeps them apart from phones that scanned a book label
+    const device = kiosk === true ? 'kiosk' : deviceFromUserAgent(req.headers.get('user-agent'));
     const orderId = await getOrCreateInShopOrder({ items, total, promo, venue, device });
 
     // A one-off Stripe coupon takes the exact discount off the whole order (Checkout shows it as its own line)
