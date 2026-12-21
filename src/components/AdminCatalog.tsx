@@ -167,7 +167,7 @@ export default function AdminCatalog({ kind }: { kind: "books" | "paintings" }) 
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       setSortField(field);
-      setSortDirection('asc');
+      setSortDirection(field === 'createdAt' ? 'desc' : 'asc');
     }
   }
 
@@ -951,13 +951,26 @@ export default function AdminCatalog({ kind }: { kind: "books" | "paintings" }) 
                 </div>
               </th>
               )}
+              <th
+                className="font-semibold py-3 px-2 text-left cursor-pointer hover:bg-gray-200 transition-colors select-none"
+                onClick={() => handleSort('createdAt')}
+              >
+                <div className="flex items-center space-x-1">
+                  <span>Recently Added</span>
+                  {sortField === 'createdAt' && (
+                    <span className="text-blue-500">
+                      {sortDirection === 'asc' ? '↑' : '↓'}
+                    </span>
+                  )}
+                </div>
+              </th>
               <th className="font-semibold py-3 px-2 text-left">Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredBooks.length === 0 ? (
               <tr>
-                <td colSpan={painting ? 7 : 11} className="text-center py-8 text-gray-400">
+                <td colSpan={painting ? 8 : 12} className="text-center py-8 text-gray-400">
                   {loading ? `Loading ${kind}...` : `No ${kind} found.`}
                 </td>
               </tr>
@@ -1008,6 +1021,9 @@ export default function AdminCatalog({ kind }: { kind: "books" | "paintings" }) 
                   </button>
                 </td>
                 )}
+                <td className="py-2 px-2 text-gray-600 whitespace-nowrap" title={new Date(book.createdAt).toLocaleString()}>
+                  {new Date(book.createdAt).toLocaleDateString()}
+                </td>
                 <td className="py-2 px-2">
                   <button
                     onClick={() => startEdit(book)}
