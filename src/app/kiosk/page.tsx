@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
  * It is a public page like the rest of the shop and reads nothing but what a shopper can already see.
  */
 export default async function KioskPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  const location = await searchParams.then((sp) => resolveVenue(sp.loc));
+  // A failed venue lookup must not take the kiosk down: sales just go untagged
+  const location = await searchParams.then((sp) => resolveVenue(sp.loc)).catch(() => undefined);
   return <KioskClient location={location ?? null} />;
 }

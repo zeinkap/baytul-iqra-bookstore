@@ -198,10 +198,10 @@ export default function KioskClient({ location }: { location: string | null }) {
           <span className="text-xl font-semibold tracking-tight">Baytul Iqra Bookstore</span>
           <span className="text-lg text-slate-300">Checkout</span>
         </header>
-        <main className="flex flex-1 flex-col items-center gap-10 p-8 lg:flex-row lg:justify-center">
+        <main className="flex flex-1 flex-col items-center justify-center gap-8 p-8 min-[1000px]:flex-row">
           <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-slate-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr.image} alt="QR code to pay" className="w-[min(60vh,80vw)] max-w-[560px] rounded-xl" />
+            <img src={qr.image} alt="QR code to pay" className="w-[min(48vh,80vw)] max-w-[520px] rounded-xl" />
           </div>
           <div className="w-full max-w-md">
             <p className="text-lg font-medium uppercase tracking-wider text-slate-500">Amount due</p>
@@ -228,8 +228,8 @@ export default function KioskClient({ location }: { location: string | null }) {
   }
 
   return (
-    <div className={`${shell} flex flex-col`}>
-      <header className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white lg:px-8">
+    <div className={`${shell} flex h-dvh flex-col overflow-hidden`}>
+      <header className="flex h-16 flex-none items-center justify-between bg-slate-900 px-6 text-white">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xl font-bold">B</span>
           <span className="text-xl font-semibold tracking-tight">Baytul Iqra Bookstore</span>
@@ -237,8 +237,8 @@ export default function KioskClient({ location }: { location: string | null }) {
         <span className="text-lg text-slate-300">Self-checkout{location ? ` · ${location.replace(/-/g, " ")}` : ""}</span>
       </header>
 
-      <div className="flex flex-1 flex-col lg:h-[calc(100vh-72px)] lg:flex-row">
-        <section className="flex min-h-0 flex-1 flex-col p-5 lg:p-6">
+      <div className="flex min-h-0 flex-1 flex-row">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col p-4 min-[1000px]:p-6">
           <div className="relative mb-4">
             <svg aria-hidden className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input
@@ -256,24 +256,26 @@ export default function KioskClient({ location }: { location: string | null }) {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">{query ? "Results" : "Popular and new"}</h2>
           <div className="min-h-0 flex-1 overflow-y-auto pb-4">
             {!searching && results.length === 0 && <p className="py-10 text-center text-xl text-slate-500">No books found. Try another word.</p>}
-            <ul className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 min-[1000px]:grid-cols-2">
               {results.map((book) => {
                 const inCart = lines.find((l) => l.id === book.id)?.quantity ?? 0;
                 return (
                   <li key={book.id}>
                     <button
                       onClick={() => add(book)}
-                      className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left shadow-sm ring-1 ring-slate-200 transition active:scale-[0.98] active:ring-emerald-600"
+                      className="flex h-full w-full gap-4 rounded-2xl bg-white p-3 text-left shadow-sm ring-1 ring-slate-200 transition active:scale-[0.98] active:ring-emerald-600"
                     >
-                      <div className="relative aspect-[3/4] w-full bg-slate-100">
+                      <div className="relative h-36 w-[6.5rem] flex-none overflow-hidden rounded-xl bg-slate-100">
                         <Cover src={book.image} alt="" className="h-full w-full object-cover" />
-                        {inCart > 0 && <span className="absolute right-2 top-2 rounded-full bg-emerald-700 px-3 py-1 text-base font-semibold text-white shadow">{inCart} in cart</span>}
-                        {book.stock <= 3 && <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-3 py-1 text-sm font-semibold text-white shadow">Only {book.stock} left</span>}
                       </div>
-                      <div className="flex flex-1 flex-col p-4">
+                      <div className="flex min-w-0 flex-1 flex-col py-1">
                         <p className="line-clamp-2 text-lg font-semibold leading-snug">{book.title}</p>
                         <p className="line-clamp-1 text-base text-slate-500">{book.author}</p>
-                        <div className="mt-auto flex items-center justify-between pt-3">
+                        <div className="mt-1 flex flex-wrap gap-2">
+                          {inCart > 0 && <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-sm font-semibold text-emerald-800">{inCart} in cart</span>}
+                          {book.stock <= 3 && <span className="rounded-full bg-amber-100 px-3 py-0.5 text-sm font-semibold text-amber-800">Only {book.stock} left</span>}
+                        </div>
+                        <div className="mt-auto flex items-center justify-between pt-2">
                           <span className="text-2xl font-bold">{formatCents(Math.round(book.price * 100))}</span>
                           <span className="rounded-xl bg-emerald-700 px-4 py-2 text-base font-semibold text-white">+ Add</span>
                         </div>
@@ -286,12 +288,23 @@ export default function KioskClient({ location }: { location: string | null }) {
           </div>
         </section>
 
-        <aside className="flex flex-none flex-col border-t border-slate-200 bg-white lg:w-[400px] lg:border-l lg:border-t-0">
-          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
+        <aside className="flex min-h-0 w-[340px] flex-none flex-col border-l border-slate-200 bg-white min-[1000px]:w-[400px]">
+          <div className="flex flex-none items-center justify-between border-b border-slate-200 px-5 py-4">
             <h2 className="text-2xl font-bold tracking-tight">Order</h2>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-base font-semibold text-slate-600">{count} {count === 1 ? "item" : "items"}</span>
           </div>
-          <div className="min-h-[160px] flex-1 overflow-y-auto px-6 py-4">
+          <div className="flex-none border-b border-slate-200 bg-slate-50 p-5">
+            {notice && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-base text-amber-900 ring-1 ring-amber-200">{notice}</p>}
+            <div className="mb-4 flex items-end justify-between">
+              <span className="text-lg font-medium text-slate-500">Total</span>
+              <span className="text-4xl font-bold tracking-tight">{formatCents(total)}</span>
+            </div>
+            <button onClick={checkout} disabled={busy || lines.length === 0} className={`${primaryBtn} w-full py-5 text-2xl`}>
+              {busy ? "One moment…" : "Pay with my phone"}
+            </button>
+            {lines.length > 0 && <button onClick={reset} className="mt-3 w-full py-3 text-lg font-medium text-slate-500 active:text-slate-800">Clear cart</button>}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">
             {lines.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
                 <p className="text-xl font-medium">Cart is empty</p>
@@ -318,17 +331,6 @@ export default function KioskClient({ location }: { location: string | null }) {
                 ))}
               </ul>
             )}
-          </div>
-          <div className="border-t border-slate-200 bg-slate-50 p-6">
-            {notice && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-base text-amber-900 ring-1 ring-amber-200">{notice}</p>}
-            <div className="mb-5 flex items-end justify-between">
-              <span className="text-lg font-medium text-slate-500">Total</span>
-              <span className="text-5xl font-bold tracking-tight">{formatCents(total)}</span>
-            </div>
-            <button onClick={checkout} disabled={busy || lines.length === 0} className={`${primaryBtn} w-full py-6 text-2xl`}>
-              {busy ? "One moment…" : "Pay with my phone"}
-            </button>
-            {lines.length > 0 && <button onClick={reset} className="mt-3 w-full py-3 text-lg font-medium text-slate-500 active:text-slate-800">Clear cart</button>}
           </div>
         </aside>
       </div>
